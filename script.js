@@ -365,6 +365,8 @@
     return o;
   }
   let vt = 0, talking = false, speechContext = null, speechSource = null, speechAbort = null, speechStop = null;
+  const speechCache = new Map();
+  const SPEECH_CACHE_LIMIT = 32;
   function setVoiceBtn() { $('#voice').textContent = talking ? 'STOP VOICE' : 'HEAR THE VILLAIN'; }
   function stopVoice() {
     vt++; talking = false;
@@ -456,18 +458,28 @@
     await audioReady;
     for (let i = 0; i < chunks.length; i++) {
       if (token !== vt) return;
-      const r = await fetch('/api/speech', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ input: chunks[i], voice: store.get().narratorVoice || 'daniel' }), signal: speechAbort.signal
-      });
-      if (!r.ok) {
-        let detail = 'HTTP ' + r.status;
-        try { detail = (await r.json()).error || detail; } catch (e) { /* response may not be JSON */ }
-        throw new Error(detail);
+      const voice = store.get().narratorVoice || 'daniel';
+      const cacheKey = voice + '|' + chunks[i];
+      let audioData = speechCache.get(cacheKey);
+      if (audioData) {
+        audioData = audioData.slice(0);
+      } else {
+        const r = await fetch('/api/speech', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ input: chunks[i], voice }), signal: speechAbort.signal
+        });
+        if (!r.ok) {
+          let detail = 'HTTP ' + r.status;
+          try { detail = (await r.json()).error || detail; } catch (e) { /* response may not be JSON */ }
+          throw new Error(detail);
+        }
+        audioData = await r.arrayBuffer();
+        speechCache.set(cacheKey, audioData.slice(0));
+        if (speechCache.size > SPEECH_CACHE_LIMIT) speechCache.delete(speechCache.keys().next().value);
       }
       const context = speechContext;
       if (!context) return;
-      const buffer = await context.decodeAudioData(await r.arrayBuffer());
+      const buffer = await context.decodeAudioData(audioData.slice(0));
       if (token !== vt) return;
       const source = context.createBufferSource();
       source.buffer = buffer; source.connect(context.destination); speechSource = source;
@@ -492,7 +504,8 @@
     if (talking) { stopVoice(); return; }
     const all = villain.title + ' ' + villain.chapters.join(' ');
     const isUrduScript = /[\u0600-\u06FF]/.test(all);
-    if (serverOn && !isUrduScript) {
+    const narrationMode = store.get().narrationMode || 'groq';
+    if (narrationMode === 'groq' && serverOn && !isUrduScript) {
       const AudioContextType = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextType) {
         toast('Expressive playback is not supported in this browser.');
@@ -514,7 +527,7 @@
       }
       return;
     }
-    if (!voiceHintShown) {
+    if (narrationMode === 'groq' && !voiceHintShown) {
       toast(isUrduScript ? 'Groq expressive narration supports English. Using your device voice for Urdu.'
         : 'Add GROQ_API_KEY to .env for expressive Groq narration. Using your browser voice.');
       voiceHintShown = true;
@@ -616,11 +629,11 @@
 
   /* ---------- SETTINGS ---------- */
   const dlg = $('#settings');
-  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narratorVoice').value = s.narratorVoice || 'daniel'; }
+  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narrationMode').value = s.narrationMode || 'groq'; $('#narratorVoice').value = s.narratorVoice || 'daniel'; }
   $('#gear').addEventListener('click', () => { fillSettings(); dlg.showModal(); });
   $('#prov').addEventListener('change', () => { $('#model').value = DEFAULT_MODEL[$('#prov').value]; });
-  $('#saveKey').addEventListener('click', () => { store.set({ provider: $('#prov').value, key: $('#key').value.trim(), model: $('#model').value.trim(), narratorVoice: $('#narratorVoice').value, tone }); dlg.close(); updateMode(); toast('Settings saved.'); });
-  $('#clearKey').addEventListener('click', () => { store.set({ tone, narratorVoice: $('#narratorVoice').value }); dlg.close(); updateMode(); toast('API key removed.'); });
+  $('#saveKey').addEventListener('click', () => { store.set({ provider: $('#prov').value, key: $('#key').value.trim(), model: $('#model').value.trim(), narrationMode: $('#narrationMode').value, narratorVoice: $('#narratorVoice').value, tone }); dlg.close(); updateMode(); toast('Settings saved.'); });
+  $('#clearKey').addEventListener('click', () => { store.set({ tone, narrationMode: $('#narrationMode').value, narratorVoice: $('#narratorVoice').value }); dlg.close(); updateMode(); toast('API key removed.'); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   /* ---------- EVENTS ---------- */
