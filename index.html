@@ -71,7 +71,7 @@
 
 <dialog id="settings">
   <h3>AI storyteller</h3>
-  <p>Add a provider key for AI-written stories. A key saved here is stored in this browser and sent only to that provider. For expressive Groq narration, put <code>GROQ_API_KEY</code> in <code>.env</code> and run <code>npm start</code>; the voice key stays on the server. If Groq hits a rate limit, Puter is tried as a fallback and may ask you to sign in; its free monthly allowance is not unlimited. Other scripts use your device voice.</p>
+  <p>Add a provider key for AI-written stories. A key saved here is stored in this browser and sent only to that provider. For expressive Groq narration, put <code>GROQ_API_KEY</code> in <code>.env</code> and run <code>npm start</code>; the voice key stays on the server. If Groq hits a rate limit, the app uses your device voice instead; no extra account or signup is needed. Other scripts also use your device voice.</p>
   <label for="prov">Provider</label>
   <select id="prov"><option value="gemini">Google Gemini</option><option value="groq">Groq</option></select>
   <label for="key">API key</label>

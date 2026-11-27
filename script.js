@@ -364,20 +364,17 @@
     if (e === 'rage' && o.length) o[0].fx = true;
     return o;
   }
-  let vt = 0, talking = false, speechContext = null, speechSource = null, speechAudio = null, speechAbort = null, speechStop = null;
+  let vt = 0, talking = false, speechContext = null, speechSource = null, speechAbort = null, speechStop = null;
   const speechCache = new Map();
   const SPEECH_CACHE_LIMIT = 32;
-  const puterCache = new Map();
-  let puterLoadPromise = null;
   function setVoiceBtn() { $('#voice').textContent = talking ? 'STOP VOICE' : 'HEAR THE VILLAIN'; }
   function stopVoice() {
     vt++; talking = false;
     if (speechAbort) speechAbort.abort();
     if (speechSource) { try { speechSource.stop(); } catch (e) { /* source may have ended */ } }
-    if (speechAudio) speechAudio.pause();
     if (speechStop) speechStop();
     if (speechContext) speechContext.close().catch(() => {});
-    speechSource = null; speechAudio = null; speechContext = null; speechAbort = null; speechStop = null;
+    speechSource = null; speechContext = null; speechAbort = null; speechStop = null;
     if (synth) synth.cancel();
     setVoiceBtn();
   }
@@ -460,85 +457,6 @@
     flush();
     return chunks;
   }
-  function puterVoiceChunks(textOverride) {
-    if (textOverride) {
-      const chunks = [];
-      let rest = textOverride;
-      while (rest.length > 2800) {
-        let cut = rest.lastIndexOf(' ', 2800);
-        if (cut < 1) cut = 2800;
-        chunks.push(rest.slice(0, cut).trim());
-        rest = rest.slice(cut).trim();
-      }
-      if (rest) chunks.push(rest);
-      return chunks;
-    }
-    const short = store.get().narrationLength !== 'full';
-    const chapters = short ? villain.chapters.map((chapter, index) => {
-      const sentences = split(chapter);
-      return sentences.length ? sentences[index === villain.chapters.length - 1 ? sentences.length - 1 : 0] : chapter;
-    }) : villain.chapters;
-    const text = [villain.title].concat(chapters, [villain.quote]).join('\n\n');
-    const chunks = [];
-    let rest = text;
-    while (rest.length > 2800) {
-      let cut = rest.lastIndexOf(' ', 2800);
-      if (cut < 1) cut = 2800;
-      chunks.push(rest.slice(0, cut).trim());
-      rest = rest.slice(cut).trim();
-    }
-    if (rest) chunks.push(rest);
-    return chunks;
-  }
-  function loadPuter() {
-    if (window.puter && window.puter.ai && window.puter.ai.txt2speech) return Promise.resolve(window.puter);
-    if (!puterLoadPromise) {
-      puterLoadPromise = new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = 'https://js.puter.com/v2/';
-        script.onload = () => window.puter && window.puter.ai && window.puter.ai.txt2speech
-          ? resolve(window.puter) : reject(new Error('Puter TTS did not load'));
-        script.onerror = () => reject(new Error('Could not load Puter.js'));
-        document.head.appendChild(script);
-      }).catch((error) => { puterLoadPromise = null; throw error; });
-    }
-    return puterLoadPromise;
-  }
-  async function playPuterVoice(token, textOverride) {
-    const puter = await loadPuter();
-    const chunks = puterVoiceChunks(textOverride);
-    for (const text of chunks) {
-      if (token !== vt) return;
-      let audio = puterCache.get(text);
-      if (!audio) {
-        audio = await puter.ai.txt2speech(text, {
-          provider: 'openai',
-          model: 'gpt-4o-mini-tts',
-          voice: 'onyx',
-          instructions: 'Perform this as an expressive, theatrical horror-comedy story narrator. Use controlled suspense, clear emotional shifts, and dry humor.'
-        });
-        if (!audio || typeof audio.play !== 'function') throw new Error('Puter returned no playable audio');
-        puterCache.set(text, audio);
-        if (puterCache.size > 8) puterCache.delete(puterCache.keys().next().value);
-      }
-      if (token !== vt) return;
-      audio.currentTime = 0;
-      speechAudio = audio;
-      await new Promise((resolve, reject) => {
-        let finished = false;
-        const finish = (error) => {
-          if (finished) return;
-          finished = true; audio.onended = null; audio.onerror = null; speechStop = null;
-          if (speechAudio === audio) speechAudio = null;
-          if (error) reject(error); else resolve();
-        };
-        speechStop = () => { audio.pause(); finish(); };
-        audio.onended = () => finish();
-        audio.onerror = () => finish(new Error('Puter audio playback failed'));
-        audio.play().catch(finish);
-      });
-    }
-  }
   async function playGroqVoice(token, audioReady) {
     const chunks = groqVoiceChunks();
     speechAbort = new AbortController();
@@ -560,7 +478,6 @@
           try { detail = (await r.json()).error || detail; } catch (e) { /* response may not be JSON */ }
           const error = new Error(detail);
           error.status = r.status;
-          error.remainingText = chunks.slice(i).map((chunk) => chunk.replace(/\[[^\]]+\]\s*/g, '')).join(' ');
           throw error;
         }
         audioData = await r.arrayBuffer();
@@ -610,24 +527,12 @@
       } catch (e) {
         if (token !== vt) return;
         const quotaError = e.status === 429 || /rate.?limit|quota|too many requests/i.test(e.message);
-        if (quotaError) {
-          speechAbort = null;
-          toast('Groq limit reached. Trying Puter; it may require sign-in and uses its free monthly allowance.');
-          try {
-            await playPuterVoice(token, e.remainingText);
-            if (token === vt) {
-              talking = false; speechContext.close().catch(() => {}); speechContext = null; setVoiceBtn();
-            }
-            return;
-          } catch (puterError) {
-            if (token !== vt) return;
-            toast('Puter fallback failed: ' + puterError.message + '. Using your device voice.');
-          }
-        }
         talking = false; speechAbort = null;
         if (speechContext) speechContext.close().catch(() => {});
         speechContext = null; setVoiceBtn();
-        if (!quotaError) toast('Groq narration failed: ' + e.message + '. Using your browser voice.');
+        toast(quotaError
+          ? 'Groq limit reached. Using your device voice; no sign-in needed.'
+          : 'Groq narration failed: ' + e.message + '. Using your browser voice.');
         speakBrowser();
       }
       return;

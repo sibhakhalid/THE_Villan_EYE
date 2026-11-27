@@ -57,7 +57,7 @@ Choose a narrator voice, engine, and length from the gear settings. **Diana** is
 
 Orpheus expression is guided with short vocal directions such as `[dramatic]`, `[deadpan]`, `[gravelly whisper]`, and `[building intensity]`. If the voice still sounds flat, try a different narrator: the voices respond differently to directions, and the model cannot guarantee a particular acting performance. See [Groq's Orpheus voice-direction guide](https://console.groq.com/docs/text-to-speech/orpheus).
 
-If Groq returns a rate-limit/quota error, the app tries Puter TTS for the remaining narration. Puter.js is loaded only when needed; it sends the narration text to Puter and may ask you to sign in. Puter gives each account a free monthly allowance, but it is not unlimited; users may need to upgrade after using it. See [Puter's TTS documentation](https://docs.puter.com/AI/txt2speech/) and [User-Pays Model](https://docs.puter.com/user-pays-model/). If Puter is unavailable or fails, narration falls back to your browser's device voice. Groq errors unrelated to quota go directly to the device voice.
+If Groq returns a rate-limit/quota error, narration falls back to your browser's device voice without asking you to sign in or create another account. Device-voice quality depends on the browser and operating system. Groq errors unrelated to quota also fall back to the device voice.
 
 ## Troubleshooting
 
