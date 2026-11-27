@@ -324,17 +324,17 @@
   /* ---------- VILLAIN VOICE (with emotions) ---------- */
   const synth = window.speechSynthesis;
   if (synth) { synth.getVoices(); synth.onvoiceschanged = () => synth.getVoices(); }
-  // Subtle prosody for the browser fallback; Groq narration handles acted vocal direction.
+  // Slower pacing, lower pitch, and longer pauses give device voices a darker delivery.
   const EMO = {
-    calm: { p: 1, r: 0.9, v: 1, pause: 450 },
-    sorrow: { p: 0.92, r: 0.82, v: 0.95, pause: 700 },
-    cold: { p: 0.9, r: 0.86, v: 1, pause: 550 },
-    whisper: { p: 0.88, r: 0.82, v: 0.9, pause: 650 },
-    menace: { p: 0.9, r: 0.82, v: 1, pause: 650 },
-    rage: { p: 1.08, r: 1.02, v: 1, pause: 300 },
-    mock: { p: 1.04, r: 0.94, v: 1, pause: 450 }
+    calm: { p: 0.82, r: 0.76, v: 0.94, pause: 700 },
+    sorrow: { p: 0.74, r: 0.68, v: 0.84, pause: 950 },
+    cold: { p: 0.76, r: 0.7, v: 0.9, pause: 850 },
+    whisper: { p: 0.7, r: 0.68, v: 0.75, pause: 900 },
+    menace: { p: 0.72, r: 0.68, v: 0.88, pause: 950 },
+    rage: { p: 1.05, r: 0.9, v: 1, pause: 550 },
+    mock: { p: 0.92, r: 0.78, v: 0.95, pause: 720 }
   };
-  const EMPH = /\b(never|always|nobody|everyone|ledger|silence|silent|plan|patience|patient|name|yet|alone|ruin|reckoning|remember|forget|fries)\b/i;
+  const EMPH = /\b(never|always|nobody|everyone|ledger|silence|silent|plan|patience|patient|name|yet|alone|ruin|reckoning|remember|forget|fries|shadow|darkness|night|fear|blood|footsteps|behind|revenge|door)\b/i;
   const CUE_EMO = { calm: 'sorrow', flicker: 'cold', glitch: 'mock', dark: 'whisper', shake: 'rage' };
   function sentenceEmo(t, base) {
     if (/!/.test(t) || /\b(thunder|scream|roar|cracked|burn(ed|s)?|shook|shake)\b/i.test(t)) return 'rage';
@@ -356,10 +356,10 @@
       const m = ph.length > 14 ? ph.match(EMPH) : null;
       if (m) {
         const pre = ph.slice(0, m.index).trim(), post = ph.slice(m.index + m[0].length).trim();
-        if (pre) o.push({ t: pre, p: p.p + c, r: p.r, v: p.v, pause: 120 });
-        o.push({ t: m[0], p: p.p - 0.06, r: p.r - 0.08, v: 1, pause: /[\p{L}\p{N}]/u.test(post) ? 300 : (last ? p.pause : 220) });
-        if (/[\p{L}\p{N}]/u.test(post)) o.push({ t: post, p: p.p + c, r: p.r, v: p.v, pause: last ? p.pause : 200 });
-      } else o.push({ t: ph, p: p.p + c, r: p.r, v: p.v, pause: last ? p.pause : 200 });
+        if (pre) o.push({ t: pre, p: p.p + c, r: p.r, v: p.v, pause: 180 });
+        o.push({ t: m[0], p: p.p - 0.06, r: p.r - 0.08, v: 1, pause: /[\p{L}\p{N}]/u.test(post) ? 400 : (last ? p.pause : 260) });
+        if (/[\p{L}\p{N}]/u.test(post)) o.push({ t: post, p: p.p + c, r: p.r, v: p.v, pause: last ? p.pause : 280 });
+      } else o.push({ t: ph, p: p.p + c, r: p.r, v: p.v, pause: last ? p.pause : 280 });
     });
     if (e === 'rage' && o.length) o[0].fx = true;
     return o;
@@ -463,7 +463,7 @@
     await audioReady;
     for (let i = 0; i < chunks.length; i++) {
       if (token !== vt) return;
-      const voice = store.get().narratorVoice || 'diana';
+      const voice = 'troy';
       const cacheKey = voice + '|' + chunks[i];
       let audioData = speechCache.get(cacheKey);
       if (audioData) {
@@ -639,11 +639,11 @@
 
   /* ---------- SETTINGS ---------- */
   const dlg = $('#settings');
-  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narrationMode').value = s.narrationMode || 'groq'; $('#narrationLength').value = s.narrationLength || 'short'; $('#narratorVoice').value = s.narratorVoice || 'diana'; }
+  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narrationMode').value = s.narrationMode || 'groq'; $('#narrationLength').value = s.narrationLength || 'short'; }
   $('#gear').addEventListener('click', () => { fillSettings(); dlg.showModal(); });
   $('#prov').addEventListener('change', () => { $('#model').value = DEFAULT_MODEL[$('#prov').value]; });
-  $('#saveKey').addEventListener('click', () => { store.set({ provider: $('#prov').value, key: $('#key').value.trim(), model: $('#model').value.trim(), narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value, narratorVoice: $('#narratorVoice').value, tone }); dlg.close(); updateMode(); toast('Settings saved.'); });
-  $('#clearKey').addEventListener('click', () => { store.set({ tone, narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value, narratorVoice: $('#narratorVoice').value }); dlg.close(); updateMode(); toast('API key removed.'); });
+  $('#saveKey').addEventListener('click', () => { store.set({ provider: $('#prov').value, key: $('#key').value.trim(), model: $('#model').value.trim(), narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value, tone }); dlg.close(); updateMode(); toast('Settings saved.'); });
+  $('#clearKey').addEventListener('click', () => { store.set({ tone, narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value }); dlg.close(); updateMode(); toast('API key removed.'); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   /* ---------- EVENTS ---------- */

@@ -81,23 +81,14 @@
   <label for="narrationMode">Voice engine</label>
   <select id="narrationMode">
     <option value="groq">Expressive Groq (uses API quota)</option>
-    <option value="device">Device voice (free)</option>
+    <option value="device">Dramatic device voice (free)</option>
   </select>
   <label for="narrationLength">Groq narration length</label>
   <select id="narrationLength">
     <option value="short">Short recap (saves quota)</option>
     <option value="full">Full story (uses more quota)</option>
   </select>
-  <p class="sub">Try Diana for dramatic or Austin for characterful narration. Full story uses more Groq quota but gives the story more room to build.</p>
-  <label for="narratorVoice">Narrator voice</label>
-  <select id="narratorVoice">
-    <option value="daniel">Daniel — measured storyteller</option>
-    <option value="troy">Troy — warm narrator</option>
-    <option value="austin">Austin — characterful</option>
-    <option value="autumn">Autumn — expressive</option>
-    <option value="diana">Diana — dramatic</option>
-    <option value="hannah">Hannah — lively</option>
-  </select>
+  <p class="sub">Groq uses its Troy narrator. If you choose device voice or Groq reaches its limit, slower pacing, lower pitch, and dramatic pauses are applied. Device sound varies by browser.</p>
   <div class="actions">
     <button class="btn ghost" id="clearKey" type="button">REMOVE KEY</button>
     <button class="btn" id="saveKey" type="button">SAVE</button>
