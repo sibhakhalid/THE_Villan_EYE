@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#070506">
+<title>The EYE</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="embers" aria-hidden="true"></canvas>
+<div class="fog" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div class="flash" id="flash" aria-hidden="true"></div>
+
+<header class="bar">
+  <button class="icon" id="sound" type="button" aria-label="Toggle sound">🔊</button>
+  <button class="icon" id="gear" type="button" aria-label="AI settings">⚙️</button>
+</header>
+
+<main>
+  <section class="screen active" id="landing">
+    <p class="warn">&#9888; WARNING: DO NOT READ THIS ALONE</p>
+    <div class="eye big" aria-hidden="true"></div>
+    <h1 class="drip">EVERY VILLAIN<br>HAS A BEGINNING.</h1>
+    <div class="drips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <p class="sub">Give it your smallest problem. It will turn it into a legend. Funny. Dramatic. Slightly cursed.</p>
+    <button class="btn big" id="enter" type="button">ENTER IF YOU DARE</button>
+  </section>
+
+  <section class="screen" id="ask">
+    <h2>What ruined your day?</h2>
+    <p class="sub">Tell me anything. The smaller the reason, the bigger the villain.</p>
+    <textarea id="problem" maxlength="200" rows="3" placeholder="Someone ate my fries and looked me in the eye..."></textarea>
+    <p class="err" id="err" role="alert"></p>
+    <div class="tone" id="tone" role="group" aria-label="Story tone"><button type="button" data-t="villain">PURE VILLAIN</button><button type="button" data-t="funny">FUNNY</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="actions">
+      <button class="btn ghost" id="back" type="button">BACK</button>
+      <button class="btn" id="generate" type="button">CREATE MY VILLAIN</button>
+    </div>
+    <p class="mode" id="mode"></p>
+  </section>
+
+  <section class="screen" id="forge">
+    <div class="eye" aria-hidden="true"></div>
+    <p class="sub" id="forgeMsg">The darkness is writing your story...</p>
+  </section>
+
+  <section class="screen" id="reveal">
+    <h2 class="world" id="world">THE WORLD CREATED YOU.</h2>
+    <article class="card" id="card">
+      <h3 id="vTitle"></h3>
+      <p class="meta" id="vLevelLabel"></p>
+      <div class="meter" aria-hidden="true"><i id="meterFill"></i></div>
+      <p class="lvl">Villain level <b id="vLevel">0</b>/100</p>
+      <div class="story" id="vOrigin"></div>
+      <div class="after" id="after">
+        <h4>Personality</h4><p id="vPersonality"></p>
+        <h4>Power</h4><p id="vPower"></p>
+        <blockquote id="vQuote"></blockquote>
+        <p class="watch" id="watch"></p>
+      </div>
+    </article>
+    <div class="actions" id="revealActions">
+      <button class="btn" id="voice" type="button">HEAR THE VILLAIN</button>
+      <button class="btn" id="share" type="button">SHARE MY VILLAIN</button>
+      <button class="btn ghost" id="again" type="button">REWRITE</button>
+      <button class="btn ghost" id="restart" type="button">RESTART</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="settings">
+  <h3>AI storyteller</h3>
+  <p>Add a provider key for AI-written stories. A key saved here is stored in this browser and sent only to that provider. For expressive Groq narration, put <code>GROQ_API_KEY</code> in <code>.env</code> and run <code>npm start</code>; the voice key stays on the server. Groq narration supports English; other scripts use your device voice.</p>
+  <label for="prov">Provider</label>
+  <select id="prov"><option value="gemini">Google Gemini</option><option value="groq">Groq</option></select>
+  <label for="key">API key</label>
+  <input id="key" type="password" autocomplete="off" placeholder="Paste your key">
+  <label for="model">Model</label>
+  <input id="model" type="text" autocomplete="off">
+  <label for="narratorVoice">Narrator voice</label>
+  <select id="narratorVoice">
+    <option value="daniel">Daniel — measured storyteller</option>
+    <option value="troy">Troy — warm narrator</option>
+    <option value="austin">Austin — characterful</option>
+    <option value="autumn">Autumn — expressive</option>
+    <option value="diana">Diana — dramatic</option>
+    <option value="hannah">Hannah — lively</option>
+  </select>
+  <div class="actions">
+    <button class="btn ghost" id="clearKey" type="button">REMOVE KEY</button>
+    <button class="btn" id="saveKey" type="button">SAVE</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+<script src="script.js"></script>
+</body>
+</html>
