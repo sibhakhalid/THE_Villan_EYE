@@ -34,6 +34,15 @@ npm start
 
 Open [http://localhost:3000](http://localhost:3000).
 
+## Deploy to Vercel
+
+Import the GitHub repository into Vercel. The included `vercel.json` serves the root-level site files and deploys the `/api` endpoints as Node.js functions. In the Vercel project settings, add these environment variables for the Production (and Preview, if needed) environment:
+
+- `GROQ_API_KEY` — your Groq API key
+- `GROQ_MODEL` — `openai/gpt-oss-120b` (optional; this is the default)
+
+The local `.env` file is ignored by Git and is not uploaded to Vercel. Redeploy after adding or changing environment variables.
+
 ## AI stories
 
 The server uses Groq with `openai/gpt-oss-120b` by default. Set `GROQ_MODEL` in `.env` if you want to use another Groq chat model. You can also add a Gemini or Groq key from the gear button in the app; a key entered there is saved in browser storage and sent directly to that provider.
