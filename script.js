@@ -412,9 +412,9 @@
     })();
   }
   const DIRECTIONS = {
-    calm: 'dramatic, restrained', sorrow: 'sorrowful', cold: 'cold and controlled',
-    whisper: 'gravelly whisper', menace: 'ominous, quietly confident',
-    rage: 'building intensity', mock: 'dryly sarcastic'
+    calm: 'dramatic', sorrow: 'sad', cold: 'deadpan',
+    whisper: 'gravelly whisper', menace: 'menacing whisper',
+    rage: 'building intensity', mock: 'sarcastic'
   };
   function groqVoiceChunks() {
     const short = store.get().narrationLength !== 'full';
@@ -545,7 +545,7 @@
     await audioReady;
     for (let i = 0; i < chunks.length; i++) {
       if (token !== vt) return;
-      const voice = store.get().narratorVoice || 'daniel';
+      const voice = store.get().narratorVoice || 'diana';
       const cacheKey = voice + '|' + chunks[i];
       let audioData = speechCache.get(cacheKey);
       if (audioData) {
@@ -734,7 +734,7 @@
 
   /* ---------- SETTINGS ---------- */
   const dlg = $('#settings');
-  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narrationMode').value = s.narrationMode || 'groq'; $('#narrationLength').value = s.narrationLength || 'short'; $('#narratorVoice').value = s.narratorVoice || 'daniel'; }
+  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narrationMode').value = s.narrationMode || 'groq'; $('#narrationLength').value = s.narrationLength || 'short'; $('#narratorVoice').value = s.narratorVoice || 'diana'; }
   $('#gear').addEventListener('click', () => { fillSettings(); dlg.showModal(); });
   $('#prov').addEventListener('change', () => { $('#model').value = DEFAULT_MODEL[$('#prov').value]; });
   $('#saveKey').addEventListener('click', () => { store.set({ provider: $('#prov').value, key: $('#key').value.trim(), model: $('#model').value.trim(), narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value, narratorVoice: $('#narratorVoice').value, tone }); dlg.close(); updateMode(); toast('Settings saved.'); });
