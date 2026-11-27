@@ -160,11 +160,12 @@
   }).then((prompts) => { PROMPTS = prompts; }).catch((e) => { promptError = e; });
   let tone = 'villain';
   const sys = () => PROMPTS[tone] || PROMPTS.villain;
-  const DEFAULT_MODEL = { gemini: 'gemini-flash-latest', groq:"openai/gpt-oss-120b" };
   const store = {
     get() { try { return JSON.parse(localStorage.getItem('vos') || '{}'); } catch (e) { return {}; } },
     set(o) { try { localStorage.setItem('vos', JSON.stringify(o)); } catch (e) { /* storage blocked */ } }
   };
+  const savedSettings = store.get() || {};
+  store.set({ tone: savedSettings.tone || tone, narrationLength: 'short' });
   function parseStory(raw) {
     const o = typeof raw === 'string' ? JSON.parse(raw.replace(/```json|```/g, '').match(/\{[\s\S]*\}/)[0]) : raw;
     const raws = (Array.isArray(o.chapters) ? o.chapters : [o.origin || '']).filter(Boolean); const ch = raws.map((c) => String(c.t || c)); const cues = raws.map((c) => c.cue || 'calm'); const emos = raws.map((c) => c.emo || '');
@@ -185,34 +186,6 @@
         const e = new Error(detail.error || 'HTTP ' + r.status); e.status = r.status; throw e;
       }
       return parseStory((await r.json()).content);
-    } finally { clearTimeout(timer); }
-  }
-  async function aiStory(text, s) {
-    await promptReady;
-    if (promptError) throw promptError;
-    const model = s.model || DEFAULT_MODEL[s.provider];
-    const user = 'Annoyance: "' + text + '"';
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
-    let url, opts;
-    if (s.provider === 'groq') {
-      url = 'https://api.groq.com/openai/v1/chat/completions';
-      opts = { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + s.key },
-        body: JSON.stringify({ model, temperature: 0.8, reasoning_effort: 'low', response_format: { type: 'json_object' }, messages: [{ role: 'system', content: sys() }, { role: 'user', content: user }] }) };
-    } else {
-      url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-      opts = { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.key },
-        body: JSON.stringify({ systemInstruction: { parts: [{ text: sys() }] }, contents: [{ role: 'user', parts: [{ text: user }] }], generationConfig: { temperature: 0.85, responseMimeType: 'application/json' } }) };
-    }
-    try {
-      const r = await fetch(url, Object.assign({ signal: ctl.signal }, opts));
-      if (!r.ok) {
-        let detail = {};
-        try { detail = await r.json(); } catch (e) { /* response may not be JSON */ }
-        const message = detail.error && (detail.error.message || detail.error);
-        const e = new Error(message || 'HTTP ' + r.status); e.status = r.status; throw e;
-      }
-      const j = await r.json();
-      return parseStory(s.provider === 'groq' ? j.choices[0].message.content : j.candidates[0].content.parts.map((p) => p.text || '').join(''));
     } finally { clearTimeout(timer); }
   }
   const ARCS = {
@@ -278,10 +251,8 @@
     clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove('on'), 3800);
   }
   function updateMode() {
-    const s = store.get();
-    $('#mode').textContent = s.key ? 'AI storyteller on: ' + (s.provider === 'groq' ? 'Groq' : 'Google Gemini')
-      : serverOn ? 'AI storyteller on: Groq (key from server .env)'
-      : 'Offline writer active. Tap the gear and add a free Gemini or Groq key for full AI-written dramas.';
+    $('#mode').textContent = serverOn ? 'AI storyteller on: Groq (key from server .env)'
+      : 'Offline writer active. Add a Groq key in server .env for AI-written dramas.';
   }
   const EXAMPLES = ['Someone ate my fries', 'My internet stopped working', 'My friend left me on seen', 'I woke up late', 'My favorite pen disappeared', 'Someone said "calm down"'];
   EXAMPLES.forEach((t) => {
@@ -324,7 +295,7 @@
   /* ---------- VILLAIN VOICE (with emotions) ---------- */
   const synth = window.speechSynthesis;
   if (synth) { synth.getVoices(); synth.onvoiceschanged = () => synth.getVoices(); }
-  // Slower pacing, lower pitch, and longer pauses give device voices a darker delivery.
+  // Slow pacing, low pitch, and longer pauses give browser voices a horror tone.
   const EMO = {
     calm: { p: 0.82, r: 0.76, v: 0.94, pause: 700 },
     sorrow: { p: 0.74, r: 0.68, v: 0.84, pause: 950 },
@@ -414,17 +385,15 @@
     rage: 'building intensity', mock: 'sarcastic'
   };
   function groqVoiceChunks() {
-    const short = store.get().narrationLength !== 'full';
-    const chapters = short ? villain.chapters.map((chapter, index) => {
+    const chapters = villain.chapters.map((chapter, index) => {
       const sentences = split(chapter);
       return sentences.length ? sentences[index === villain.chapters.length - 1 ? sentences.length - 1 : 0] : chapter;
-    }) : villain.chapters;
+    });
     const paragraphs = [villain.title].concat(chapters, [villain.quote]);
     const chunks = [];
     let current = '', previousEmotion = '';
     const flush = () => { if (current) { chunks.push(current); current = ''; } };
     paragraphs.forEach((paragraph, index) => {
-      if (!short) flush();
       const base = index === 0 || index === paragraphs.length - 1 ? 'menace'
         : (villain.emos && EMO[villain.emos[index - 1]] && villain.emos[index - 1])
           || CUE_EMO[(villain.cues || [])[index - 1]] || 'calm';
@@ -502,7 +471,7 @@
         source.onended = () => finish();
         try { source.start(); } catch (e) { finish(e); }
       });
-      if (token === vt && i < chunks.length - 1) await new Promise((resolve) => setTimeout(resolve, 120));
+      if (token === vt && i < chunks.length - 1) await new Promise((resolve) => setTimeout(resolve, 280));
     }
   }
   let voiceHintShown = false;
@@ -511,8 +480,7 @@
     if (talking) { stopVoice(); return; }
     const all = villain.title + ' ' + villain.chapters.join(' ');
     const isUrduScript = /[\u0600-\u06FF]/.test(all);
-    const narrationMode = store.get().narrationMode || 'groq';
-    if (narrationMode === 'groq' && serverOn && !isUrduScript) {
+    if (serverOn && !isUrduScript) {
       const AudioContextType = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextType) {
         toast('Expressive playback is not supported in this browser.');
@@ -537,7 +505,7 @@
       }
       return;
     }
-    if (narrationMode === 'groq' && !voiceHintShown) {
+    if (!voiceHintShown) {
       toast(isUrduScript ? 'Groq expressive narration supports English. Using your device voice for Urdu.'
         : 'Add GROQ_API_KEY to .env for expressive Groq narration. Using your browser voice.');
       voiceHintShown = true;
@@ -553,16 +521,15 @@
     if (/suicide|kill myself|end my life|self[- ]?harm|khudkushi|marna chahta|mar jana chah/i.test(text)) { $('#err').textContent = 'That sounds heavy, and it is not villain material. Please talk to someone you trust or a local helpline. I am here for fries-level problems.'; return; }
     stopVoice(); startAudio();
     $('#forgeMsg').textContent = pick(FORGE); go('forge');
-    const s = store.get(), t0 = Date.now();
+    const t0 = Date.now();
     let v = null;
-    if (s.key || serverOn) {
-      try { v = s.key ? await aiStory(text, s) : await proxyStory(text); }
+    if (serverOn) {
+      try { v = await proxyStory(text); }
       catch (e) {
         const reason = e && e.name === 'AbortError' ? 'request timed out' : e.message;
-        toast('AI story failed: ' + reason + '. Showing the offline story instead.');
+        toast('Groq story failed: ' + reason + '. Please check the server Groq key and try again.');
       }
     }
-    if (!v) { try { v = await hostedStory(text); } catch (e) { v = null; } }
     if (!v) v = offlineStory(text);
     await new Promise((r) => setTimeout(r, Math.max(0, 1800 - (Date.now() - t0))));
     villain = Object.assign(v, { problem: text });
@@ -639,11 +606,9 @@
 
   /* ---------- SETTINGS ---------- */
   const dlg = $('#settings');
-  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narrationMode').value = s.narrationMode || 'groq'; $('#narrationLength').value = s.narrationLength || 'short'; }
+  function fillSettings() { $('#narrationLength').value = 'short'; }
   $('#gear').addEventListener('click', () => { fillSettings(); dlg.showModal(); });
-  $('#prov').addEventListener('change', () => { $('#model').value = DEFAULT_MODEL[$('#prov').value]; });
-  $('#saveKey').addEventListener('click', () => { store.set({ provider: $('#prov').value, key: $('#key').value.trim(), model: $('#model').value.trim(), narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value, tone }); dlg.close(); updateMode(); toast('Settings saved.'); });
-  $('#clearKey').addEventListener('click', () => { store.set({ tone, narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value }); dlg.close(); updateMode(); toast('API key removed.'); });
+  $('#saveSettings').addEventListener('click', () => { store.set({ tone, narrationLength: 'short' }); dlg.close(); updateMode(); toast('Settings saved.'); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   /* ---------- EVENTS ---------- */
