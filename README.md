@@ -57,7 +57,7 @@ Groq uses the fixed **Troy** narrator; there is no separate voice picker. **Shor
 
 Orpheus expression is guided with short vocal directions such as `[dramatic]`, `[deadpan]`, `[gravelly whisper]`, and `[building intensity]`. The model cannot guarantee a particular acting performance. See [Groq's Orpheus voice-direction guide](https://console.groq.com/docs/text-to-speech/orpheus).
 
-If Groq returns a rate-limit/quota error, narration falls back to your browser's device voice without asking you to sign in or create another account. Puter.js is not used because its browser integration requires each user to sign in. Groq errors unrelated to quota also fall back to the device voice.
+If Groq returns a rate-limit/quota error, narration falls back to your browser's device voice without asking you to sign in or create another account. Groq errors unrelated to quota also fall back to the device voice.
 
 ## Troubleshooting
 
