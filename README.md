@@ -53,7 +53,7 @@ If no working AI key is available, the app uses its built-in offline writer and 
 
 Groq narration uses the separate `canopylabs/orpheus-v1-english` text-to-speech model. Before using it, sign in to the same Groq account as your API key and accept the model terms in the [Orpheus Playground](https://console.groq.com/playground?model=canopylabs/orpheus-v1-english). The narration key must be in the server's `.env`; a key entered only in the browser settings cannot be used for server-side speech.
 
-Choose a narrator voice and engine from the gear settings. **Device voice** is free and does not use Groq quota. Groq narration supports English; other scripts use the device's available voice. Generated Groq audio is cached in memory so replaying the same story in the current page session does not make more speech requests. New stories still use quota. If Groq narration fails, the app shows the provider's error and falls back to browser speech.
+Choose a narrator voice, engine, and length from the gear settings. **Short recap** (the default) reads one key sentence per chapter, reducing Groq speech characters and requests; **Full story** reads every chapter and uses more quota. **Device voice** is free and does not use Groq quota. Groq narration supports English; other scripts use the device's available voice. Generated Groq audio is cached in memory so replaying the same story in the current page session does not make more speech requests. New stories still use quota. If Groq narration fails, the app shows the provider's error and falls back to browser speech.
 
 ## Troubleshooting
 

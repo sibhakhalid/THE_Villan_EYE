@@ -414,12 +414,17 @@
     rage: 'building intensity', mock: 'dryly sarcastic'
   };
   function groqVoiceChunks() {
-    const paragraphs = [villain.title].concat(villain.chapters, [villain.quote]);
+    const short = store.get().narrationLength !== 'full';
+    const chapters = short ? villain.chapters.map((chapter, index) => {
+      const sentences = split(chapter);
+      return sentences.length ? sentences[index === villain.chapters.length - 1 ? sentences.length - 1 : 0] : chapter;
+    }) : villain.chapters;
+    const paragraphs = [villain.title].concat(chapters, [villain.quote]);
     const chunks = [];
     let current = '', previousEmotion = '';
     const flush = () => { if (current) { chunks.push(current); current = ''; } };
     paragraphs.forEach((paragraph, index) => {
-      flush();
+      if (!short) flush();
       const base = index === 0 || index === paragraphs.length - 1 ? 'menace'
         : (villain.emos && EMO[villain.emos[index - 1]] && villain.emos[index - 1])
           || CUE_EMO[(villain.cues || [])[index - 1]] || 'calm';
@@ -629,11 +634,11 @@
 
   /* ---------- SETTINGS ---------- */
   const dlg = $('#settings');
-  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narrationMode').value = s.narrationMode || 'groq'; $('#narratorVoice').value = s.narratorVoice || 'daniel'; }
+  function fillSettings() { const s = store.get(); $('#prov').value = s.provider || 'gemini'; $('#key').value = s.key || ''; $('#model').value = s.model || DEFAULT_MODEL[$('#prov').value]; $('#narrationMode').value = s.narrationMode || 'groq'; $('#narrationLength').value = s.narrationLength || 'short'; $('#narratorVoice').value = s.narratorVoice || 'daniel'; }
   $('#gear').addEventListener('click', () => { fillSettings(); dlg.showModal(); });
   $('#prov').addEventListener('change', () => { $('#model').value = DEFAULT_MODEL[$('#prov').value]; });
-  $('#saveKey').addEventListener('click', () => { store.set({ provider: $('#prov').value, key: $('#key').value.trim(), model: $('#model').value.trim(), narrationMode: $('#narrationMode').value, narratorVoice: $('#narratorVoice').value, tone }); dlg.close(); updateMode(); toast('Settings saved.'); });
-  $('#clearKey').addEventListener('click', () => { store.set({ tone, narrationMode: $('#narrationMode').value, narratorVoice: $('#narratorVoice').value }); dlg.close(); updateMode(); toast('API key removed.'); });
+  $('#saveKey').addEventListener('click', () => { store.set({ provider: $('#prov').value, key: $('#key').value.trim(), model: $('#model').value.trim(), narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value, narratorVoice: $('#narratorVoice').value, tone }); dlg.close(); updateMode(); toast('Settings saved.'); });
+  $('#clearKey').addEventListener('click', () => { store.set({ tone, narrationMode: $('#narrationMode').value, narrationLength: $('#narrationLength').value, narratorVoice: $('#narratorVoice').value }); dlg.close(); updateMode(); toast('API key removed.'); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   /* ---------- EVENTS ---------- */
