@@ -165,7 +165,7 @@
     set(o) { try { localStorage.setItem('vos', JSON.stringify(o)); } catch (e) { /* storage blocked */ } }
   };
   const savedSettings = store.get() || {};
-  store.set({ tone: savedSettings.tone || tone, narrationLength: 'short' });
+  store.set({ tone: savedSettings.tone || tone, narrationLength: savedSettings.narrationLength === 'full' ? 'full' : 'half' });
   function parseStory(raw) {
     const o = typeof raw === 'string' ? JSON.parse(raw.replace(/```json|```/g, '').match(/\{[\s\S]*\}/)[0]) : raw;
     const raws = (Array.isArray(o.chapters) ? o.chapters : [o.origin || '']).filter(Boolean); const ch = raws.map((c) => String(c.t || c)); const cues = raws.map((c) => c.cue || 'calm'); const emos = raws.map((c) => c.emo || '');
@@ -385,15 +385,17 @@
     rage: 'building intensity', mock: 'sarcastic'
   };
   function groqVoiceChunks() {
-    const chapters = villain.chapters.map((chapter, index) => {
+    const half = store.get().narrationLength !== 'full';
+    const chapters = half ? villain.chapters.map((chapter, index) => {
       const sentences = split(chapter);
       return sentences.length ? sentences[index === villain.chapters.length - 1 ? sentences.length - 1 : 0] : chapter;
-    });
+    }) : villain.chapters;
     const paragraphs = [villain.title].concat(chapters, [villain.quote]);
     const chunks = [];
     let current = '', previousEmotion = '';
     const flush = () => { if (current) { chunks.push(current); current = ''; } };
     paragraphs.forEach((paragraph, index) => {
+      if (!half) flush();
       const base = index === 0 || index === paragraphs.length - 1 ? 'menace'
         : (villain.emos && EMO[villain.emos[index - 1]] && villain.emos[index - 1])
           || CUE_EMO[(villain.cues || [])[index - 1]] || 'calm';
@@ -426,52 +428,72 @@
     flush();
     return chunks;
   }
+  async function loadGroqAudio(chunk, voice) {
+    const cacheKey = voice + '|' + chunk;
+    const cached = speechCache.get(cacheKey);
+    if (cached) return cached.slice(0);
+
+    const playbackAbort = speechAbort;
+    if (!playbackAbort) throw new Error('Groq playback was stopped');
+    const requestAbort = new AbortController();
+    const abortRequest = () => requestAbort.abort();
+    let timedOut = false;
+    const timeout = setTimeout(() => { timedOut = true; requestAbort.abort(); }, 35000);
+    playbackAbort.signal.addEventListener('abort', abortRequest, { once: true });
+    try {
+      const r = await fetch('/api/speech', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: chunk, voice }), signal: requestAbort.signal
+      });
+      if (!r.ok) {
+        let detail = 'HTTP ' + r.status;
+        try { detail = (await r.json()).error || detail; } catch (e) { /* response may not be JSON */ }
+        const error = new Error(detail); error.status = r.status; throw error;
+      }
+      const audioData = await r.arrayBuffer();
+      speechCache.set(cacheKey, audioData.slice(0));
+      if (speechCache.size > SPEECH_CACHE_LIMIT) speechCache.delete(speechCache.keys().next().value);
+      return audioData;
+    } catch (e) {
+      if (timedOut) throw new Error('Groq speech request timed out');
+      throw e;
+    } finally {
+      clearTimeout(timeout);
+      playbackAbort.signal.removeEventListener('abort', abortRequest);
+    }
+  }
   async function playGroqVoice(token, audioReady) {
-    const chunks = groqVoiceChunks();
+    const chunks = groqVoiceChunks(), voice = 'troy';
+    const settled = (promise) => promise.then((audioData) => ({ audioData }), (error) => ({ error }));
     speechAbort = new AbortController();
     await audioReady;
+    let pending = settled(loadGroqAudio(chunks[0], voice));
     for (let i = 0; i < chunks.length; i++) {
       if (token !== vt) return;
-      const voice = 'troy';
-      const cacheKey = voice + '|' + chunks[i];
-      let audioData = speechCache.get(cacheKey);
-      if (audioData) {
-        audioData = audioData.slice(0);
-      } else {
-        const r = await fetch('/api/speech', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ input: chunks[i], voice }), signal: speechAbort.signal
-        });
-        if (!r.ok) {
-          let detail = 'HTTP ' + r.status;
-          try { detail = (await r.json()).error || detail; } catch (e) { /* response may not be JSON */ }
-          const error = new Error(detail);
-          error.status = r.status;
-          throw error;
-        }
-        audioData = await r.arrayBuffer();
-        speechCache.set(cacheKey, audioData.slice(0));
-        if (speechCache.size > SPEECH_CACHE_LIMIT) speechCache.delete(speechCache.keys().next().value);
-      }
+      const result = await pending;
+      if (result.error) throw result.error;
       const context = speechContext;
       if (!context) return;
-      const buffer = await context.decodeAudioData(audioData.slice(0));
+      if (i + 1 < chunks.length) pending = settled(loadGroqAudio(chunks[i + 1], voice));
+      if (context.state !== 'running') await context.resume();
+      const buffer = await context.decodeAudioData(result.audioData.slice(0));
       if (token !== vt) return;
       const source = context.createBufferSource();
       source.buffer = buffer; source.connect(context.destination); speechSource = source;
       await new Promise((resolve, reject) => {
-        let finished = false;
+        let finished = false, watchdog;
         const finish = (error) => {
           if (finished) return;
-          finished = true; source.onended = null; speechStop = null;
+          finished = true; clearTimeout(watchdog); source.onended = null; speechStop = null;
           if (speechSource === source) speechSource = null;
           if (error) reject(error); else resolve();
         };
         speechStop = () => finish();
         source.onended = () => finish();
+        watchdog = setTimeout(() => finish(new Error('Groq audio playback stalled')), 45000);
         try { source.start(); } catch (e) { finish(e); }
       });
-      if (token === vt && i < chunks.length - 1) await new Promise((resolve) => setTimeout(resolve, 280));
+      if (token === vt && i < chunks.length - 1) await new Promise((resolve) => setTimeout(resolve, 120));
     }
   }
   let voiceHintShown = false;
@@ -495,6 +517,7 @@
       } catch (e) {
         if (token !== vt) return;
         const quotaError = e.status === 429 || /rate.?limit|quota|too many requests/i.test(e.message);
+        if (speechAbort) speechAbort.abort();
         talking = false; speechAbort = null;
         if (speechContext) speechContext.close().catch(() => {});
         speechContext = null; setVoiceBtn();
@@ -606,9 +629,14 @@
 
   /* ---------- SETTINGS ---------- */
   const dlg = $('#settings');
-  function fillSettings() { $('#narrationLength').value = 'short'; }
+  function fillSettings() {
+    $('#narrationLength').value = store.get().narrationLength === 'full' ? 'full' : 'half';
+  }
   $('#gear').addEventListener('click', () => { fillSettings(); dlg.showModal(); });
-  $('#saveSettings').addEventListener('click', () => { store.set({ tone, narrationLength: 'short' }); dlg.close(); updateMode(); toast('Settings saved.'); });
+  $('#saveSettings').addEventListener('click', () => {
+    store.set({ tone, narrationLength: $('#narrationLength').value });
+    dlg.close(); updateMode(); toast('Settings saved.');
+  });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
 
   /* ---------- EVENTS ---------- */

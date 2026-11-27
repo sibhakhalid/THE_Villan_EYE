@@ -74,9 +74,10 @@
   <p>Stories and Groq narration use the server's <code>GROQ_API_KEY</code>. Browser API keys are not used. If Groq is unavailable, stories use the local writer and narration uses your device voice with slower pacing, lower pitch, and dramatic pauses.</p>
   <label for="narrationLength">Groq narration length</label>
   <select id="narrationLength">
-    <option value="short">Short recap (saves speech quota)</option>
+    <option value="half">Half story (uses less speech quota)</option>
+    <option value="full">Full story (uses more speech quota)</option>
   </select>
-  <p class="sub">Short recap is fixed: it reads one key sentence per chapter. Story generation still uses Groq chat quota; shorter narration only reduces speech usage.</p>
+  <p class="sub">Half reads one key sentence per chapter. Full reads every chapter. Story generation uses Groq chat quota separately from speech.</p>
   <div class="actions">
     <button class="btn" id="saveSettings" type="button">SAVE SETTINGS</button>
   </div>
