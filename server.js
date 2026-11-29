@@ -75,12 +75,12 @@ http.createServer(async (req, res) => {
       try {
         const { text, tone } = JSON.parse(body);
         const t = String(text || '').trim().slice(0, 200);
-        if (t.length < 2) return send(res, 400, { error: 'Empty text' });
+        if (!t) return send(res, 400, { error: 'Empty text' });
         const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
           method: 'POST', signal: AbortSignal.timeout(30000),
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
           body: JSON.stringify({ model: MODEL, temperature: 0.8, reasoning_effort: 'low', response_format: { type: 'json_object' },
-            messages: [{ role: 'system', content: PROMPTS[tone] || PROMPTS.villain }, { role: 'user', content: 'Annoyance: "' + t + '"' }] })
+            messages: [{ role: 'system', content: tone && Object.prototype.hasOwnProperty.call(PROMPTS, tone) ? PROMPTS[tone] : PROMPTS.villain }, { role: 'user', content: 'Topic: "' + t + '"' }] })
         });
         if (!r.ok) return providerFailure(res, r, 'story');
         const j = await r.json();

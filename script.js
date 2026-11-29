@@ -188,57 +188,72 @@
       return parseStory((await r.json()).content);
     } finally { clearTimeout(timer); }
   }
-  const ARCS = {
-    food: [
-      'You had one modest pleasure left: the last good bite, saved for exactly the right moment. You had planned it with the care of a person who has never once been accused of overthinking lunch.',
-      'Then came {raw}. The evidence was small, edible, and already gone. A few crumbs remained on the table, arranged like the world’s least useful crime scene.',
-      'You checked the bag, then asked the obvious question. The answer was a shrug. “I thought you were finished.” You smiled. It was the sort of smile that makes people suddenly remember they have somewhere else to be.',
-      'That evening, you wrote one new household rule: the last bite belongs to whoever called it. It was simple, fair, and immediately ignored. You stared at the empty plate. Somewhere, a cupboard door clicked shut by itself.',
-      'Now you are known as the Keeper of the Final Bite. You do not seek revenge. You simply remember who said “I thought you were finished.” And the next time someone offers you a snack, read the label carefully.'],
-    tech: [
-      'You trusted the little glowing signal in the corner of the screen. It had one job. You had one deadline. For a while, this arrangement worked well enough to feel like friendship.',
-      'Then came {raw}. The loading wheel turned with the calm confidence of something that knew you had nowhere else to go.',
-      'You tried the sensible fixes: reconnect, restart, wait. Each one bought you just enough hope to lose another minute. The router blinked. You began to suspect it was enjoying this.',
-      'At last the screen went dark, and so did your patience. You wrote down the exact time service returned, because apparently even vengeance needs a timestamp.',
-      'They call you the Dead Zone. You call it a coverage issue. If your connection suddenly improves tonight, do not thank the router. It has been warned.'],
-    other: [
-      'You had made one small plan for the day. Nothing heroic: just a little pocket of calm between everything else. You were looking forward to it with unreasonable, entirely justified optimism.',
-      'Then {raw}. Not a catastrophe. Worse: a minor inconvenience arriving with the confidence of a scheduled appointment.',
-      'You tried the obvious fix. It did not work. You tried being patient. That worked even less. By the time you said “fine,” the room had gone quiet enough to hear your last shred of goodwill leave.',
-      'That night, you made a new plan: stay polite, take notes, and never again underestimate a small problem with excellent timing. The plan was harmless. The way you smiled while writing it was not.',
-      'They will say you made too much of it. You will say you made a story. And if this exact little annoyance happens to you again, reader, remember: you have been warned.'],
+  const OFFLINE_FRAMES = {
+    villain: [
+      [
+        'The royal museum had survived wars, fires, and one king who banned spoons. Then you found a new exhibit labeled {raw}. The curator saw it and whispered, “That was buried for a reason.” You asked why. He handed you a shovel and resigned.',
+        'The exhibit was empty, but every portrait in the hall had turned to face it. A guard swore he heard applause from inside the glass. You checked the guest book. Someone had signed your name three hundred years ago.',
+        'You called the royal historian. “It is a fake,” she said, then fainted onto a very real history book. Behind it was a map to the museum basement, drawn in ink that was still wet.',
+        'Below the museum, you found a secret room full of copies of the exhibit label. The king had hidden the truth by making everyone forget what it meant. The curator was his brother. The historian was the king.',
+        'You stepped into the throne room with the empty exhibit frame. Every portrait followed. The king asked what you wanted. You placed the frame over his head. “A proper display,” you said. The kingdom finally saw who had been missing.'
+      ],
+      [
+        'The city hired you to investigate a strange case: {raw}. Your only clue was a wet umbrella in a room with no rain. Detective Vale called it “obvious.” Vale had been wrong about a sandwich that morning.',
+        'At the scene, a clock ticked backward whenever anyone said the topic aloud. The witness—a nervous librarian—insisted the clock was innocent. Then it coughed up a tiny paper crown.',
+        'You followed the crown to the station basement. Vale blocked the door. “There is no basement,” Vale said, standing on the basement stairs. You went down anyway. Detectives are paid to notice things like that.',
+        'The station chief confessed: the case had been staged to hide a second case, and the second case was about you. Your name was on every report, written before you joined the police.',
+        'You put the chief in handcuffs. They clicked open by themselves. Inside was a note: “Good work, Detective.” You looked up. Vale was gone, the clock was moving forward, and your reflection was wearing the tiny crown too.'
+      ],
+      [
+        'At 11:59, the town newspaper printed tomorrow’s headline: {raw}. You were the night editor. The printer refused to explain itself, which was rude for a machine with ink on its hands.',
+        'You changed the headline. At midnight, it changed back. A paper boy appeared at the locked door and said, “You cannot edit what already happened.” He was holding tomorrow’s newspaper.',
+        'You followed him to the old print room. Your former boss was there, dressed as a delivery boy. “I made one small correction,” he said. Behind him, the presses began printing your childhood diary.',
+        'The papers revealed the boss had been changing history one headline at a time. But every version ended with the same line: YOU TAKE OVER. He had not predicted your rise. He had printed your job offer.',
+        'You shut down the press. The town cheered—until every phone printed the next headline: “The New Editor Bans Mondays.” You smiled. At last, the future had good taste for once, and on schedule.'
+      ]
+    ],
+    funny: [
+      [
+        'In 1892, a committee met to discuss {raw}. This is strange because the committee would not be founded until 1992. You found its minutes in a cereal box. The handwriting looked exactly like yours, but more confident.',
+        'The minutes named three suspects: a duke, a house cat, and “the person who keeps moving the good scissors.” The duke was dead. The cat was present. It refused to answer without a lawyer.',
+        'You hired the cat’s lawyer. She said, “My client has nine lives and no motive.” The cat slid you a map. It led to a castle that had been built inside the committee room.',
+        'Inside the castle, the duke was alive and running the committee. He had faked his death to avoid doing the minutes. The cat was the chairperson. You were listed as the next speaker.',
+        'You read the final page. It said the committee had voted you its leader. The cat put a tiny crown on your head. You accepted, then abolished meetings. The duke gasped. “You cannot do that!” You adjourned him.'
+      ],
+      [
+        'The world’s smallest crime family gathered around a very large table to discuss {raw}. Their boss, Uncle Noodle, wore sunglasses indoors because the lighting “knew too much.” You were invited as a neutral guest. There were no neutral guests.',
+        'A nervous accountant slid you a napkin covered in numbers. “This proves the boss is innocent,” he whispered. It was a lunch receipt. Uncle Noodle had ordered twelve soups and paid for eleven.',
+        'You asked about the missing soup. The room went silent. Uncle Noodle stood. “It was for my mother,” he said. “She is lactose intolerant.” Nobody knew what that had to do with soup.',
+        'The accountant confessed: there was no crime. He had invented the case to avoid paying for lunch. Uncle Noodle’s mother was the real boss and had been watching from the kitchen.',
+        'She handed you the family ledger. Your name was already on the cover: “New Boss.” You looked at Uncle Noodle. He shrugged. “I hate paperwork.” Your first order was simple: everyone pays for their own soup.'
+      ],
+      [
+        'You were hired to guard a quiet office overnight. At 2 a.m., the printer began printing {raw}. Nobody had typed anything. The printer had no internet. It did, however, have a name tag: Gerald.',
+        'Gerald printed a map of the building, then a tiny apology. The night guard read it aloud. The lights blinked twice. “Gerald says you should not go upstairs,” she said. You went upstairs.',
+        'On the top floor, you found the manager holding a toner cartridge like a tiny microphone. “I can explain,” he said. He could not. The printer began printing his performance review.',
+        'The manager had trained Gerald to expose office secrets. He forgot to delete the printer’s memory. Gerald remembered everything, including who stole everyone’s lunch. The night guard slowly closed the break-room door.',
+        'At sunrise, Gerald printed one final page: “PROMOTION: YOU.” You became the office’s mysterious new boss. The manager asked if he could keep his job. You handed him the toner. “Explain yourself to Gerald.”'
+      ]
+    ]
   };
-  const CATS = { food: /fries|fry|food|pizza|burger|\b(eat|ate|eaten)\b|chai|biryani|samosa|khana|roti|chocolate|lunch|dinner|cake|snack/i, tech: /wifi|wi-fi|internet|\bnet\b|phone|laptop|battery|charger|password|load ?shedding|bijli|signal|lag/i };
   async function hostedStory(text) {
     if (!window.claude || !window.claude.use) return null;
     await promptReady;
     if (promptError) throw promptError;
     const sm = await window.claude.use('sample');
     if (!sm) return null;
-    const run = sm.json(sys() + '\n\nAnnoyance: "' + text + '"\nReturn only the JSON.', { cache: false });
+    const run = sm.json(sys() + '\n\nTopic: "' + text + '"\nReturn only the JSON.', { cache: false });
     return parseStory(await Promise.race([run, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 60000))]));
   }
-  const DARK_TITLES = {
-    food: ['The Keeper of the Final Bite', 'Baron Crumb', 'The Last Snack'],
-    tech: ['The Dead Zone', 'The Buffering', 'Lord No Signal'],
-    other: ['The Follow-Up', 'The Minor Inconvenience', 'The Patient Menace']
-  };
   const DARK_EMO = ['calm', 'sorrow', 'mock', 'menace', 'whisper'];
-  function darkStory(text) {
-    const cat = Object.keys(CATS).find((k) => CATS[k].test(text)) || 'other';
-    const raw = '\u201C' + text.replace(/\s+/g, ' ').trim() + '\u201D';
-    return { title: pick(DARK_TITLES[cat]), chapters: ARCS[cat].map((t) => t.replace('{raw}', raw)), cues: ['calm', 'flicker', 'glitch', 'dark', 'shake'], emos: DARK_EMO,
-      personality: 'You are patient, observant, and capable of treating a tiny inconvenience like a matter of historic importance. Your calm is reassuring right up until it is not.',
-      power: 'You remember every small annoyance with perfect, deeply unnecessary clarity.',
-      quote: 'I am not overreacting. I am making sure the story has a proper ending.', level: 88 + Math.floor(Math.random() * 11), levelLabel: pick(['Sovereign of Grudges', 'Architect of Consequences', 'The Calm Before']) };
-  }
   function offlineStory(text) {
-    if (tone === 'villain') return darkStory(text);
     const v = build({ text, label: text });
-    const cat = Object.keys(CATS).find((k) => CATS[k].test(text)) || 'other';
-    const raw = '\u201C' + text.replace(/\s+/g, ' ').trim() + '\u201D', W = keyword(text);
-    const fill = (t) => t.replace(/\{(raw|W|n|animal)\}/g, (m, k) => k === 'raw' ? raw : k === 'W' ? W : k === 'n' ? String(3 + Math.floor(Math.random() * 997)) : pick(ANIMALS));
-    return { title: v.title, chapters: ARCS[cat].map(fill), cues: ['calm', 'flicker', 'glitch', 'dark', 'shake'], personality: v.personality, power: v.power, quote: v.quote, level: v.level, levelLabel: v.levelLabel };
+    const raw = '\u201C' + text.replace(/\s+/g, ' ').trim() + '\u201D';
+    const storyTone = tone === 'funny' ? 'funny' : 'villain';
+    const frame = fresh('offline-' + storyTone, OFFLINE_FRAMES[storyTone]);
+    const chapters = frame.map((chapter) => chapter.replace(/\{raw\}/g, raw));
+    return { title: v.title, chapters, cues: ['calm', 'flicker', 'glitch', 'dark', 'shake'], emos: DARK_EMO,
+      personality: v.personality, power: v.power, quote: v.quote, level: v.level, levelLabel: v.levelLabel };
   }
 
   /* ---------- STATE & HELPERS ---------- */
@@ -254,7 +269,7 @@
     $('#mode').textContent = serverOn ? 'AI storyteller on: Groq (key from server .env)'
       : 'Offline writer active. Add a Groq key in server .env for AI-written dramas.';
   }
-  const EXAMPLES = ['Someone ate my fries', 'My internet stopped working', 'My friend left me on seen', 'I woke up late', 'My favorite pen disappeared', 'Someone said "calm down"'];
+  const EXAMPLES = ['A suspicious pigeon', 'Why Mondays exist', 'The last samosa', 'A very awkward silence', 'Tuesday', 'The office printer'];
   EXAMPLES.forEach((t) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.textContent = t;
@@ -540,7 +555,7 @@
   const FORGE = ['Something behind you is writing your story...', 'Do not turn around. It is still typing...', 'The darkness is writing your story...', 'Summoning a very dramatic narrator...', 'Sharpening the cape...', 'Consulting the council of grudges...'];
   async function create() {
     const text = $('#problem').value.trim();
-    if (text.length < 2) { $('#err').textContent = 'Type something first. Anything works: a problem, a question, a rant.'; $('#problem').focus(); return; }
+    if (!text) { $('#err').textContent = 'Enter any topic: a word, question, event, or everyday moment.'; $('#problem').focus(); return; }
     if (/suicide|kill myself|end my life|self[- ]?harm|khudkushi|marna chahta|mar jana chah/i.test(text)) { $('#err').textContent = 'That sounds heavy, and it is not villain material. Please talk to someone you trust or a local helpline. I am here for fries-level problems.'; return; }
     stopVoice(); startAudio();
     $('#forgeMsg').textContent = pick(FORGE); go('forge');
